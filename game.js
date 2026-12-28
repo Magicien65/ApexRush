@@ -254,7 +254,7 @@ function ui() {
   $("#options").hidden = state !== "menu";
   $("#back").hidden = state === "menu";
   let overlay = ["menu", "pause", "end"].includes(state);
-  screenEl.hidden = overlay;
+  screenEl.hidden = !overlay;
   hud.hidden = pauseBtn.hidden = overlay;
   controls.hidden = overlay || !touch;
   $("#reset").hidden = state !== "pause";
@@ -503,3 +503,4 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
+
