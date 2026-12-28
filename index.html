@@ -1,187 +1,290 @@
 <!doctype html>
 <html lang="de">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Apex Rush</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none}
-body{margin:0;background:#081621;color:white;font: bold 15px Arial,sans-serif;overflow:hidden}
-canvas,#screen{position:absolute;inset:0;width:100%;height:100%}
-#screen{display:grid;place-items:center;background:linear-gradient(90deg,#03121eda,#04152550 56%,#00102012)}
-main{width:min(86vw,1100px);text-shadow:0 2px 6px #001421}
-h1{font:italic 1000 min(18vw,17vh,155px)/.79 'Arial Black',Arial;letter-spacing:-.085em;margin:3vh 0 4vh;filter:drop-shadow(0 7px #071729)}
-em{color:#dcff42}
-small,b{letter-spacing:.16em;font-size:12px}
-button{color:white;background:#091b2eee;border:1px solid #ffffff40;border-radius:8px;font:bold 16px Arial;cursor:pointer;padding:14px}
-button:active,.down{background:#ff613e}
-#start{background:#dcff42;color:#0a1a22;padding:17px 30px;border:0;font:italic 900 19px Arial;transform:skew(-8deg);margin:2vh 0}
-#start:hover{background:white}
-#hud{position:absolute;top:14px;left:3%;background:#071623eb;padding:13px;border-left:5px solid #dcff42;border-radius:5px;font: bold clamp(13px,2vw,21px) monospace}
-#controls{position:absolute;bottom:15px;left:3%;right:3%;display:flex;gap:7px}
-#controls button{height:68px;width:min(21vw,108px);background:#091b2ec9}
-#controls .down{background:#daff42;color:black}
-#pause{position:absolute;right:3%;top:14px}
-#count{position:absolute;top:30%;width:100%;text-align:center;font:italic 900 84px Arial;color:#dcff42;text-shadow:0 5px #071729;pointer-events:none}
-[hidden]{display:none!important}
-p{line-height:1.55;margin:9px 0}
-#help{color:#c4d7e1;font-size:13px}
-@media(max-height:500px){h1{font-size:13vh;margin:2vh 0}p{margin:3px 0}#start{padding:10px 24px}}
-</style>
-<canvas></canvas>
-<div id="hud" hidden></div><button id="pause" hidden aria-label="Pause">Ⅱ</button>
-<div id="count"></div>
-<div id="controls" hidden><button data-key="a">◀</button><button data-key="d">▶</button><button style="margin-left:auto" data-key="s">Bremse</button><button data-key="w">Gas</button></div>
-<div id="screen"><main>
-<small><em>///</em> &nbsp; PINE VALLEY &nbsp; / &nbsp; 03 RUNDEN</small>
-<h1>APEX<br><em>RUSH</em></h1>
-<p id="info"></p>
-<button id="start">RENNEN STARTEN　❯</button> <button id="reset" hidden>Neustart</button>
-<p id="help">WASD oder Pfeiltasten zum Fahren · P für Pause</p>
-</main></div>
-<script>
-const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),
-screenEl=$('#screen'),start=$('#start'),hud=$('#hud'),pauseBtn=$('#pause'),controls=$('#controls'),count=$('#count')
-let W,H,dpr,touch=matchMedia('(pointer:coarse)').matches
-function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio,2);canvas.width=W*dpr;canvas.height=H*dpr}
-onresize=resize;resize()
-if(touch)$('#help').textContent='Mit ◀ ▶ lenken · Bremse halten für Rückwärtsgang'
-const points=[[950,1080],[440,1080],[208,951],[191,678],[422,554],[345,297],[538,151],[950,170],[1135,465],[1405,463],[1650,244],[1870,345],[1874,710],[1640,862],[1430,1074]]
-const track=[],N=points.length*100,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-let lengthM=0
-for(let i=0;i<N;i++){
- let t=i%100/100,j=Math.floor(i/100)
- function coord(k){let [a,b,c,d]=[-1,0,1,2].map(n=>points[(j+n+points.length)%points.length][k])
- return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))}
- let p={x:coord(0),y:coord(1)}
- if(i)lengthM+=dist(p,track[i-1])
- p.s=lengthM;track.push(p)
-}
-lengthM+=dist(track[0],track[N-1])
-const at=i=>track[(i%N+N)%N],angle=i=>Math.atan2(at(i+1).y-at(i-1).y,at(i+1).x-at(i-1).x)
-function ahead(i,d){while(d>0){d-=dist(at(i),at(i+1));i++}return i}
-function lane(i,l){let p=at(i),a=angle(i);return{x:p.x-Math.sin(a)*l,y:p.y+Math.cos(a)*l,a}}
-const map=document.createElement('canvas');map.width=3000;map.height=2200
-const g=map.getContext('2d');g.translate(460,460)
-let seed=18
-function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
-function rect(c,col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function dot(c,col,x,y,r){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
-rect(g,'#23675a',-460,-460,3000,2200)
-for(let i=0;i<58000;i++)rect(g,i%2?'#ffffff09':'#001f2921',rnd()*3000-460,rnd()*2200-460,rnd()*25,3)
-g.beginPath();track.forEach(p=>g.lineTo(p.x,p.y));g.closePath()
-function stripe(color,width,dash=[]){g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.stroke()}
-stripe('#164241',242);stripe('#88a599',222);stripe('#142832',216);stripe('#456065',204);stripe('#f2efe1',188);stripe('#ff5839',188,[22,22]);stripe('#333b4a',166);stripe('#eef1dc',160);stripe('#384150',155);stripe('#333c4b',124);stripe('#384150',70);stripe('#ffffff40',2,[24,26])
-for(let i=0;i<5000;i++){
- let x=rnd()*3000-460,y=rnd()*2200-460,r=12+rnd()*27
- if(track.some((p,j)=>j%8===0&&Math.hypot(p.x-x,p.y-y)<131+r))continue
- dot(g,'#0b292d80',x+9,y+12,r+3)
- dot(g,'#0d3838',x,y,r)
- dot(g,rnd()<.5?'#155047':'#1c5949',x-3,y-5,r*.86)
- dot(g,'#28705a',x-r*.23,y-r*.4,r*.48)
- dot(g,'#4c9366',x-r*.32,y-r*.58,r*.22)
-}
-for(let j=0;j<20;j++)for(let k=0;k<3;k++)rect(g,(j+k)%2?'#fff':'#121b27',950+k*8,1000+j*8,8,8)
-const colors=['#ddff33','#ff563e','#54daff','#ffae23','#ed78ec','#fafafa']
-let cars,me,state='menu',time=0,keys={},best=0,flash=0
-try{best=Number(localStorage.apexRushBest)||0}catch{}
-const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
-function grid(){
- cars=colors.map((color,k)=>{
- let i=0,d=48+(5-k)*48
- while(d>0){d-=dist(at(i),at(i-1));i--}
- let l=k%2?34:-34,p=lane(i,l)
- return {...p,color,i,v:0,l,progress:at(i).s-lengthM,finish:0}
- });me=cars[0]
-}
-grid()
-$('#info').textContent=best?'Bestzeit  '+fmt(best):'6 Fahrer   /   Startplatz 6'
-function car(a){
- let c=ctx;c.save();c.translate(a.x,a.y);c.rotate(a.a)
- rect(c,'#07132388',-22,-11,48,29)
- for(let x of [-17,10])for(let y of [-14,9])rect(c,'#111720',x,y,10,5)
- c.fillStyle=a.color;c.beginPath();c.roundRect(-22,-12,45,24,6);c.fill()
- rect(c,'#102133',-13,-10,23,20);rect(c,a.color,-8,-9,12,18)
- rect(c,'#ffffff60',-7,-9,10,2);rect(c,'#7796a7',7,-8,2,16)
- for(let y of [-10,5]){rect(c,'white',19,y,4,5);rect(c,'#ff232f',-22,y,3,5)}
- rect(c,'#131d29',-21,-14,5,28);rect(c,'#111c2a',13,-5,3,10)
- c.restore()
-}
-function ui(){
- let overlay=['menu','pause','end'].includes(state)
- screenEl.hidden=overlay;hud.hidden=pauseBtn.hidden=overlay;controls.hidden=overlay||!touch
- $('#reset').hidden=state!=='pause';count.textContent=''
-}
-function begin(){if(state==='pause'){state='race'}else{grid();time=0;flash=0;state='ready';timer=3}ui();start.blur()}
-let timer=3
-function pause(){if(state==='race'){state='pause';keys={};start.textContent='WEITER　❯';$('#info').textContent='Pause · '+fmt(time);ui()}else if(state==='pause')begin()}
-start.onclick=begin;pauseBtn.onclick=pause;$('#reset').onclick=()=>{state='menu';begin()}
-onblur=()=>{keys={};if(state==='race')pause()}
-const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{let k=key(e);keys[k]=true;if(e.repeat)return;if(k==='p'||k==='escape')pause();if(k==='enter'||k===' '){e.preventDefault();if(!screenEl.hidden)begin()}}
-onkeyup=e=>keys[key(e)]=false
-for(let b of controls.children){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.className='down'}
- b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.className=''}
-}
-const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-function step(dt){
- if(state==='ready'){timer-=dt;count.textContent=Math.ceil(timer);if(timer<=0)state='race';return}
- if(state!=='race')return
- time+=dt;flash-=dt;count.textContent=time<.7?'LOS!':''
- for(let [k,c] of cars.entries()){
- if(c.finish)continue
- if(!k){
- let gas=keys.w?1:keys.s?-1:0
- c.v=clamp(c.v+(gas?(gas*c.v<0?390:170)*gas*dt:-clamp(c.v,-65*dt,65*dt)),-115,355)
- c.a+=((keys.d?1:0)-(keys.a?1:0))*dt*clamp(c.v/83,-1,1)*2.65
- }else{
- let target=lane(ahead(c.i,58),c.l+13*Math.sin(time+k)),desired=Math.atan2(target.y-c.y,target.x-c.x),diff=desired-c.a
- c.a+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-3*dt,3*dt)
- c.v=Math.min(c.v+106*dt,242-k*10-45*Math.min(1,Math.abs(Math.sin(diff))*3))
- }
- c.x+=Math.cos(c.a)*c.v*dt;c.y+=Math.sin(c.a)*c.v*dt
- let i=c.i
- for(let j=i-10;j<=i+10;j++)if(dist(c,at(j))<dist(c,at(c.i)))c.i=j
- let p=at(c.i),r=dist(c,p)
- if(r>78)c.v*=Math.exp(-dt*2)
- if(r>93){c.x=p.x+(c.x-p.x)*93/r;c.y=p.y+(c.y-p.y)*93/r}
- c.progress=Math.floor(c.i/N)*lengthM+p.s
- if(c.progress>=3*lengthM)c.finish=time
- }
- for(let a of cars)for(let b of cars){
- if(a===b||a.finish||b.finish)continue
- let r=dist(a,b)
- if(r<33&&r>0){a.x+=(a.x-b.x)*(33-r)*.55/r;a.y+=(a.y-b.y)*(33-r)*.55/r
- if(a===me&&flash<=0){a.v*=.78;flash=.4}}
- }
- let pos=1+cars.slice(1).filter(c=>c.finish||c.progress>me.progress).length
- hud.innerHTML='P'+pos+'/6　 R '+clamp(1+Math.floor(me.progress/lengthM),1,3)+'/3　 '+fmt(time)+'<br><em>'+Math.round(Math.abs(me.v)*.62)+' km/h</em>'
- if(me.finish){
- state='end';let record=!best||time<best
- if(record){best=time;try{localStorage.apexRushBest=best}catch{}}
- $('#info').textContent='Platz '+pos+' / 6 · '+fmt(time)+(record?' · Neue Bestzeit!':' · Bestzeit '+fmt(best))
- start.textContent='NOCH MAL　❯';ui()
- }
-}
-function draw(){
- let c=ctx,menu=state==='menu',z=menu?Math.max(W/1050,H/610):clamp(Math.min(W,H)/480,.78,2)
- c.setTransform(dpr,0,0,dpr,0,0);rect(c,'#133f3d',0,0,W,H)
- c.save()
- if(menu){c.translate(W*.69,H*.55);c.scale(z,z);c.rotate(-.43);c.translate(-1100,-1080)}
- else{c.translate(W/2,H*(touch ? .44 : .5));c.scale(z,z);c.translate(-me.x-Math.cos(me.a)*me.v*.19,-me.y-Math.sin(me.a)*me.v*.19)}
- c.drawImage(map,-460,-460)
- cars.forEach(car)
- c.fillStyle='#ddff33';c.beginPath();c.moveTo(me.x-8,me.y-36);c.lineTo(me.x+8,me.y-36);c.lineTo(me.x,me.y-26);c.fill()
- c.restore()
- if(!menu){
- c.save();let s=Math.min(W/7500,.093);c.translate(W-2080*s-14,78);c.scale(s,s);c.beginPath();track.forEach(p=>c.lineTo(p.x,p.y));c.closePath()
- c.strokeStyle='#071421bb';c.lineWidth=106;c.stroke();c.strokeStyle='#fff9';c.lineWidth=34;c.stroke()
- for(let a of cars.slice().reverse())dot(c,a.color,a.x,a.y,(a===me?5:3)/s)
- c.restore()
- }
-}
-let last=performance.now()
-function frame(now){let dt=Math.min(.08,(now-last)/1000);last=now;while(dt>0){step(Math.min(dt,.012));dt-=.012}draw();requestAnimationFrame(frame)}
-requestAnimationFrame(frame)
-</script></html>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  />
+  <title>Apex Rush</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      background: #081621;
+      color: white;
+      font:
+        bold 15px Arial,
+        sans-serif;
+      overflow: hidden;
+    }
+    canvas,
+    #screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #screen {
+      display: grid;
+      place-items: center;
+      background: linear-gradient(90deg, #03121eda, #04152550 56%, #00102012);
+    }
+    main {
+      width: min(86vw, 1100px);
+      text-shadow: 0 2px 6px #001421;
+    }
+    h1 {
+      font:
+        italic 1000 min(18vw, 17vh, 155px)/0.79 "Arial Black",
+        Arial;
+      letter-spacing: -0.085em;
+      margin: 3vh 0 4vh;
+      filter: drop-shadow(0 7px #071729);
+    }
+    em {
+      color: #dcff42;
+    }
+    small,
+    b {
+      letter-spacing: 0.16em;
+      font-size: 12px;
+    }
+    button {
+      color: white;
+      background: #091b2eee;
+      border: 1px solid #ffffff40;
+      border-radius: 8px;
+      font: bold 16px Arial;
+      cursor: pointer;
+      padding: 14px;
+    }
+    button:active,
+    .down {
+      background: #ff613e;
+    }
+    #start {
+      background: #dcff42;
+      color: #0a1a22;
+      padding: 17px 30px;
+      border: 0;
+      font: italic 900 19px Arial;
+      transform: skew(-8deg);
+      margin: 2vh 0;
+    }
+    #start:hover {
+      background: white;
+    }
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 3%;
+      background: #071623eb;
+      padding: 13px;
+      border-left: 5px solid #dcff42;
+      border-radius: 5px;
+      font: bold clamp(13px, 2vw, 21px) monospace;
+    }
+    #controls {
+      position: absolute;
+      bottom: 15px;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      gap: 7px;
+    }
+    #controls button {
+      height: 68px;
+      width: min(21vw, 108px);
+      background: #091b2ec9;
+    }
+    #controls .down {
+      background: #daff42;
+      color: black;
+    }
+    #pause {
+      position: absolute;
+      right: 3%;
+      top: 14px;
+    }
+    #count {
+      position: absolute;
+      top: 30%;
+      width: 100%;
+      text-align: center;
+      font: italic 900 84px Arial;
+      color: #dcff42;
+      text-shadow: 0 5px #071729;
+      pointer-events: none;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    p {
+      line-height: 1.55;
+      margin: 9px 0;
+    }
+    #help {
+      color: #c4d7e1;
+      font-size: 13px;
+    }
+    @media (max-height: 500px) {
+      h1 {
+        font-size: 13vh;
+        margin: 2vh 0;
+      }
+      p {
+        margin: 3px 0;
+      }
+      #start {
+        padding: 10px 24px;
+      }
+    }
 
+    #screen {
+      overflow: auto;
+      touch-action: pan-y;
+      padding: 16px 0;
+    }
+    #screen *:not(button),
+    dialog * {
+      touch-action: pan-y;
+    }
+    h1 {
+      font-size: min(18vw, 14vh, 130px);
+    }
+    select,
+    textarea,
+    dialog {
+      background: #0b202e;
+      color: white;
+      border: 1px solid #547074;
+      border-radius: 8px;
+      padding: 12px;
+      font: bold 15px Arial;
+    }
+    dialog {
+      width: min(94vw, 640px);
+      max-height: 92vh;
+      padding: 20px;
+      touch-action: pan-y;
+    }
+    dialog::backdrop {
+      background: #061422db;
+    }
+    dialog canvas {
+      position: static;
+      width: 100%;
+      height: auto;
+      touch-action: none !important;
+    }
+    textarea {
+      width: 100%;
+      user-select: text;
+      display: block;
+      margin: 10px 0;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    nav button {
+      font-size: 14px;
+      padding: 11px;
+    }
+    #options {
+      max-width: 430px;
+    }
+    #options select {
+      flex: auto;
+    }
+    @media (max-height: 500px) {
+      h1 {
+        font-size: 12vh;
+      }
+      h1 br {
+        display: none;
+      }
+    }
+  </style>
+  <canvas></canvas>
+  <div id="hud" hidden></div>
+  <button id="pause" hidden aria-label="Pause">Ⅱ</button>
+  <div id="count"></div>
+  <div id="controls" hidden>
+    <button data-key="a">◀</button><button data-key="d">▶</button
+    ><button style="margin-left: auto" data-key="s">Bremse</button
+    ><button data-key="w">Gas</button>
+  </div>
+  <div id="screen">
+    <main>
+      <small
+        ><em>///</em> &nbsp; <span id="name"></span> &nbsp; / &nbsp; 03
+        RUNDEN</small
+      >
+      <h1>APEX<br /><em>RUSH</em></h1>
+
+      <div id="options">
+        <nav>
+          <select aria-label="Strecke" id="track"></select
+          ><select id="car" aria-label="Auto"></select>
+        </nav>
+        <nav>
+          <button id="edit">＋ Streckeneditor</button
+          ><button id="duel">Online-Duell ↗</button>
+        </nav>
+      </div>
+      <p id="info"></p>
+      <button id="start">RENNEN STARTEN　❯</button>
+      <button id="reset" hidden>Neustart</button>
+      <button id="back" hidden>Menü</button>
+      <p id="help">WASD oder Pfeiltasten zum Fahren · P für Pause</p>
+    </main>
+  </div>
+
+  <dialog id="editor">
+    <b>WERKSTATT / PINE VALLEY</b>
+    <p>
+      Ziehe die gelben Punkte. Die Startgerade bleibt fest. Kopiere die
+      Koordinaten zum Teilen oder füge eine Strecke ein.
+    </p>
+    <canvas id="preview" width="1040" height="620"></canvas>
+    <textarea id="data" aria-label="Streckendaten"></textarea>
+    <nav>
+      <button id="load">Einlesen</button><button id="undo">Original</button
+      ><button id="save">Speichern & wählen</button
+      ><button onclick="this.closest('dialog').close()">Zurück</button>
+    </nav>
+    <p id="msg"></p>
+  </dialog>
+  <dialog id="online">
+    <b>ONLINE / ZEITDUELL</b>
+    <p>
+      Beide fahren dieselbe Strecke ohne Kollisionen. Die schnellste Gesamtzeit
+      gewinnt. Nur mit vertrauten Personen spielen. WebRTC nutzt Google STUN und
+      kann IP-Adressen offenlegen. Manche Netzwerke blockieren
+      Direktverbindungen.
+    </p>
+    <p>
+      1. Gastgeber erstellt eine Einladung und teilt den Code privat.<br />2.
+      Gast fügt ihn ein, klickt auf Antworten und sendet den neuen Code
+      zurück.<br />3. Gastgeber fügt die Antwort ein und verbindet.
+    </p>
+    <textarea id="code" rows="4" placeholder="Code hier einfügen"></textarea>
+    <nav>
+      <button id="host">Einladen</button><button id="join">Antworten</button
+      ><button id="connect">Verbinden</button><button id="copy">Kopieren</button
+      ><button id="cancel">Abbrechen</button>
+    </nav>
+    <p id="status"></p>
+  </dialog>
+  <script src="tracks.js"></script>
+  <script src="game.js"></script>
+  <script src="editor.js"></script>
+  <script src="duel.js"></script>
+</html>

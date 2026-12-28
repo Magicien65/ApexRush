@@ -1,29 +1,46 @@
 # Apex Rush
 
-Ein Arcade-Rennspiel aus der Vogelperspektive. Starte im gelbgrünen Wagen von Platz sechs und überhole fünf Computergegner auf dem Rundkurs Pine Valley. Nach drei Runden zählt die Platzierung. Deine schnellste Gesamtzeit wird lokal gespeichert, sofern dein Browser das erlaubt.
+[**Play in your browser →**](https://magicien65.github.io/ApexRush/) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-## Spielen
+Start sixth on the grid, thread through five rivals and hold the lead for three laps. Apex Rush is a top-down arcade racer built with Canvas and vanilla JavaScript. No account, ads, build step or runtime dependencies. The interface is in German.
 
-Öffne index.html in einem aktuellen Browser. Das Spiel funktioniert offline ohne Installation oder Konto.
+![Apex Rush start screen with car and circuit selectors](menu.png)
 
-| Aktion | Tastatur |
-| --- | --- |
-| Gas | W oder ↑ |
-| Lenken | A und D oder ← und → |
-| Bremsen, dann rückwärts | S oder ↓ |
-| Pause und weiter | P oder Esc |
-| Start | Eingabe oder Leertaste |
+## First race
 
-Auf Touchscreens gibt es Bildschirmtasten. Der grüne Pfeil markiert deinen Wagen. Fahre am Start nach links. Die Karte oben rechts zeigt die nächsten Kurven. Auf dem Grün verlierst du Tempo.
+Choose a circuit and a car, then press **Rennen starten**. Your car is marked with a lime arrow. Head left from the starting grid and watch the minimap for the first bend. Running wide costs speed.
 
-## Auf GitHub veröffentlichen
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Accelerate | W or ↑ | Gas |
+| Turn | A / D or ← / → | ◀ / ▶ |
+| Brake, then reverse | S or ↓ | Bremse |
+| Pause solo | P or Esc | Ⅱ |
 
-1. Erstelle ein Repository und lade index.html und README.md direkt in dessen Hauptverzeichnis hoch.
-2. Öffne Settings → Pages und wähle unter Source die Option Deploy from a branch.
-3. Wähle main und / (root), speichere und öffne nach dem Deployment die dort angezeigte Adresse.
+![Pine Valley race with timing and minimap](race.png)
 
-Für einen Download kannst du zusätzlich unter Releases einen Release mit dem Tag v1.0.0 erstellen und ApexRush.zip anhängen.
+## Find your line
 
-## Technik
+- **Pine Valley** has a tight infield and a long finishing straight. Try the balanced Viper first.
+- **Sunset Bay** rewards the high top speed of the Blaze on sweeping bends.
+- **Ice Peak** has quick changes of direction. The Comet accelerates and turns fastest.
 
-Canvas 2D, CSS und JavaScript in einer Datei. Alle Grafiken entstehen beim Start im Browser. Keine externen Bibliotheken oder Netzwerkanfragen.
+Solo records are stored in your browser per vehicle and route when storage is available. To play offline, download the source archive, extract the entire folder and open index.html.
+
+## Build a circuit
+
+Open **Streckeneditor**. Drag the lime points to reshape Pine Valley. The start straight stays fixed. Choose **Speichern & wählen** to replace your single local custom track. Copy the text before replacing it to keep a backup. Friends can paste it into their editor, select **Einlesen**, then save. The preview shows the control polygon. Racing uses smooth curves.
+
+## Private online time duel (beta)
+
+Each player opens the game in a separate active browser window. Choose cars before opening **Online-Duell**.
+
+1. The host chooses the circuit and selects **Einladen**. Send the code privately.
+2. The guest pastes the code, selects **Antworten** and returns the new code.
+3. The host replaces the invitation with the answer and clicks **Verbinden**. Both countdowns start automatically.
+
+Race against the pink ghost. Local elapsed times decide the winner. Keep both windows active until both finish. There is no shared physics, matchmaking, anti-cheat or reconnect. Use trusted peers only. Connection codes can contain network information. WebRTC uses Google STUN for address discovery and may expose your IP to the other player. Networks requiring a relay are unsupported. Solo mode never needs STUN.
+
+## Development
+
+Run `node test.cjs` with Node.js 22+ to simulate races on all stock circuits. See [the contribution guide](CONTRIBUTING.md) for a map of the code and manual checks.
