@@ -176,10 +176,29 @@
       background: #061422db;
     }
     dialog canvas {
+      display: block;
       position: static;
       width: 100%;
       height: auto;
       touch-action: none !important;
+    }
+    #points {
+      position: relative;
+    }
+    #points button {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 5.5%;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      pointer-events: none;
+    }
+    #points button:focus-visible {
+      outline: 3px solid white;
+      box-shadow: 0 0 0 6px #081621;
     }
     textarea {
       width: 100%;
@@ -250,10 +269,13 @@
   <dialog id="editor">
     <b>WERKSTATT / PINE VALLEY</b>
     <p>
-      Ziehe die gelben Punkte. Die Startgerade bleibt fest. Kopiere die
+      Ziehe die gelben Punkte oder wähle sie mit Tab und verschiebe sie mit
+      den Pfeiltasten. Die Startgerade bleibt fest. Kopiere die
       Koordinaten zum Teilen oder füge eine Strecke ein.
     </p>
-    <canvas id="preview" width="1040" height="620"></canvas>
+    <div id="points">
+      <canvas id="preview" width="1040" height="620"></canvas>
+    </div>
     <textarea id="data" aria-label="Streckendaten"></textarea>
     <nav>
       <button id="load">Einlesen</button><button id="undo">Original</button

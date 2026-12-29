@@ -4,6 +4,37 @@ const editor = $("#editor"),
   original = circuits["Pine Valley"];
 let draft,
   drag = -1;
+const handles = [];
+function movePoint(i, coords) {
+  draft[i] = coords.map((v, axis) =>
+    clamp(
+      v,
+      Math.max(122, original[i][axis] - 115),
+      Math.min(axis ? 1118 : 1958, original[i][axis] + 115),
+    ),
+  );
+  renderDraft();
+}
+const steps = {
+  ArrowLeft: [-5, 0],
+  ArrowRight: [5, 0],
+  ArrowUp: [0, -5],
+  ArrowDown: [0, 5],
+};
+for (let i = 2; i < original.length - 1; i++) {
+  const handle = document.createElement("button");
+  handle.setAttribute("aria-keyshortcuts", Object.keys(steps).join(" "));
+  handle.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!Object.hasOwn(steps, event.key)) return;
+    event.preventDefault();
+    const [dx, dy] = steps[event.key];
+    const [x, y] = draft[i];
+    movePoint(i, [x + dx, y + dy]);
+  };
+  handles[i] = handle;
+  $("#points").append(handle);
+}
 function renderDraft() {
   pen.fillStyle = "#175548";
   pen.fillRect(0, 0, 1040, 620);
@@ -23,6 +54,12 @@ function renderDraft() {
       19,
     ),
   );
+  handles.forEach((handle, i) => {
+    const [x, y] = draft[i];
+    handle.style.left = (x / 2080) * 100 + "%";
+    handle.style.top = (y / 1240) * 100 + "%";
+    handle.setAttribute("aria-label", `Punkt ${i - 1}, X ${x}, Y ${y}`);
+  });
   $("#data").value = JSON.stringify(draft);
   $("#msg").textContent = validTrack(draft)
     ? "Strecke bereit"
@@ -50,14 +87,7 @@ preview.onpointerdown = (e) => {
 };
 preview.onpointermove = (e) => {
   if (drag < 0) return;
-  draft[drag] = coord(e).map((v, i) =>
-    clamp(
-      v,
-      Math.max(122, original[drag][i] - 115),
-      Math.min(i ? 1118 : 1958, original[drag][i] + 115),
-    ),
-  );
-  renderDraft();
+  movePoint(drag, coord(e));
 };
 preview.onlostpointercapture = () => (drag = -1);
 $("#undo").onclick = () => {
