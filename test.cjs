@@ -15,13 +15,19 @@ for (const route of Object.keys(circuits)) {
         (elements[id] ??= {
           value: id === "#track" ? route : Object.keys(garage)[0],
           add: noop,
+          append: noop,
           blur: noop,
           children: [],
           getContext: () => ctx,
         }),
-      createElement: () => ({ getContext: () => ctx }),
+      createElement: () => ({
+        getContext: () => ctx,
+        setAttribute: noop,
+        style: {},
+      }),
     },
     localStorage: {},
+    structuredClone,
     Option: function () {},
     performance: { now: noop },
     matchMedia: () => ({ matches: false }),
@@ -36,6 +42,20 @@ for (const route of Object.keys(circuits)) {
       .map((name) => fs.readFileSync(__dirname + "/" + name + ".js", "utf8"))
       .join("\n;\n") +
       `
+draft = structuredClone(original);
+assert.equal(handles.filter(Boolean).length, original.length - 3);
+const nudge = (key) => handles[2].onkeydown({ key, preventDefault() {} });
+nudge("ArrowRight");
+assert.equal(draft[2][0], original[2][0] + 5);
+assert.equal($("#data").value, JSON.stringify(draft));
+for (let n = 0; n < 60; n++) {
+  nudge("ArrowLeft");
+  nudge("ArrowDown");
+}
+assert.equal(draft[2][0], 122);
+assert.equal(draft[2][1], original[2][1] + 115);
+$("#undo").onclick();
+assert.equal($("#data").value, JSON.stringify(original));
 draw();begin();assert.equal(screenEl.hidden,true)
 for(let n=0;n<15000 && state!=='end';n++){
  let p=at(ahead(me.i,70)),a=Math.atan2(p.y-me.y,p.x-me.x)-me.a

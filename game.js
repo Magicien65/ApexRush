@@ -307,11 +307,14 @@ onkeydown = (e) => {
   if (e.repeat) return;
   if (k === "p" || k === "escape") pause();
   if (k === "enter" || k === " ") {
+    if (e.target === $("#edit")) return;
     e.preventDefault();
     if (!screenEl.hidden) start.click();
   }
 };
-onkeyup = (e) => (keys[key(e)] = false);
+onkeyup = (e) => {
+  keys[key(e)] = false;
+};
 for (let b of controls.children) {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
